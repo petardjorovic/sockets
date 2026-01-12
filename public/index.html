@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <div id="user-list">
+        <h3>Online users</h3>
+        <ul id="users"></ul>
+    </div>
+    <div id="chat"></div>
+    <form id="message-form">
+        <input type="text" id="message-input" placeholder="Enter your message" required>
+
+        <button type="submit">Send</button>
+    </form>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        const usersList = document.getElementById('users');
+        const chatDiv = document.getElementById('chat');
+        const messageForm = document.getElementById('message-form');
+        const messageInput = document.getElementById('message-input');
+
+
+        const username = prompt("Enter your username");
+
+        socket.emit('join', username);
+
+
+        socket.on('userJoined', (username) => {
+            addMessage(`${username} has joined the chat`);
+        })
+
+        socket.on('userList', (users) => {
+            usersList.innerHTML = users.map(user => `<li>${user}</li>`).join('');
+        })
+
+        function addMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.textContent = message;
+            chatDiv.appendChild(messageElement);
+
+            // scroll to the bottom of chat container
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        socket.on('message', ({ username, message }) => {
+            addMessage(`${username}: ${message} sent: ${new Date().toLocaleTimeString()}`);
+        })
+
+        socket.on('userLeft', (username) => {
+            addMessage(`${username} has left the chat`);
+        })
+
+        messageForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const message = messageInput.value.trim();
+            if(message === '') return;
+
+            socket.emit('chatMessage', { username, message });
+            messageInput.value = '';
+        })
+
+
+    </script>
+</body>
+</html>
